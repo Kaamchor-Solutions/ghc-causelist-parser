@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+        extras: ["dev", "dev,pdf"]
+    name: py${{ matrix.python }} [${{ matrix.extras }}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --upgrade pip
+      - run: pip install ".[${{ matrix.extras }}]"
+      - run: pytest -v
+      - name: CLI smoke test
+        run: ghc-causelist parse tests/fixtures/synthetic_daily_list.txt --date 2026-01-12 --type dl --json
+      - name: CLI on the PDF
+        if: contains(matrix.extras, 'pdf')
+        run: ghc-causelist parse tests/fixtures/synthetic_daily_list.pdf --date 2026-01-12 --type dl --json
